@@ -3,8 +3,13 @@
 ## Démarrage Chrome en CI
 
 Les clics 3D sur les découvertes attendent la disparition du survol précédent,
-puis le survol de la cible avant l'appui. Deux frames séparent l'appui du
-relâchement ; le test vérifie aussi que la cible n'est pas couverte par du HTML.
+puis le survol de la cible avant l'appui. Les événements CDP sont horodatés pour
+représenter un clic de 50 ms indépendamment de la latence du runner : la bibliothèque
+rejette les appuis de plus de 300 ms. Le contrôle navigateur exige qu'un appui de
+400 ms soit refusé, puis qu'un clic de 50 ms allume la lampe malgré un délai réel
+de 400 ms entre les commandes. Les durées reçues par le canvas sont contrôlées
+et enregistrées dans `discovery-input.json`. Le test vérifie aussi que la cible
+n'est pas couverte par du HTML.
 L'état attendu reste obligatoire après un seul clic réel. La progression est
 journalisée et une capture `failure.png` accompagne le rapport en cas d'échec.
 

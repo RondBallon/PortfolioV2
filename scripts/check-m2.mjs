@@ -99,6 +99,13 @@ async function key(keyName) {
   await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: keyName, code: keyName, windowsVirtualKeyCode: keyCode })
   await delay(80)
 }
+async function mouseClick(target, durationMs = 50, transportDelayMs = 0) {
+  // Horodater le geste indépendamment de la latence CDP et du GPU du runner.
+  const timestamp = Date.now() / 1000
+  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...target, timestamp })
+  if (transportDelayMs) await delay(transportDelayMs)
+  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...target, timestamp: timestamp + durationMs / 1000 })
+}
 async function screenshot(name) {
   const result = await cdp('Page.captureScreenshot', { format: 'png' })
   writeFileSync(resolve(artifacts, name), Buffer.from(result.data, 'base64'))
@@ -191,8 +198,7 @@ try {
   await screenshot('terminal-casing-hover.png')
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: click.x, y: click.y })
   await delay(80)
-  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...click })
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...click })
+  await mouseClick(click)
   await delay(1600)
   assert.equal(await evaluate('document.querySelector("dialog").open'), true, 'Mesh click should open PROJECTS')
   await screenshot('projects.png')
@@ -274,8 +280,7 @@ try {
     assert.ok(await evaluate('document.querySelector(".scene").classList.contains("terminal-hovered")'), section + ' hover')
     const afterHover = await cdp('Page.captureScreenshot', { format: 'png' })
     assert.notEqual(afterHover.data, beforeHover.data, section + ' must visibly highlight')
-    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...target })
-    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...target })
+    await mouseClick(target)
     await delay(1600)
     assert.equal(await evaluate('document.querySelector("dialog").open'), true, section + ' mesh click')
     assert.ok((await evaluate('document.querySelector("#projects-title").textContent')).includes(section === 'skills' ? 'SKILLS' : 'UPLINK'))
@@ -305,8 +310,7 @@ try {
   const speakerPoint = new Vector3(speakerPosition[0] + 0.6, speakerPosition[1], speakerPosition[2]).project(camera)
   const speakerClick = { x: (speakerPoint.x + 1) * 720, y: (1 - speakerPoint.y) * 450, button: 'left', clickCount: 1 }
   await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: speakerClick.x, y: speakerClick.y })
-  await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...speakerClick })
-  await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...speakerClick })
+  await mouseClick(speakerClick)
   await waitForExpression('document.querySelector(".audio-player").open')
   assert.ok(await evaluate('!document.querySelector("audio")'), 'No track may be invented or loaded before it is configured')
   await checkAccessibility('audio player without track')
@@ -335,12 +339,25 @@ try {
     await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: click.x, y: click.y })
     // Le raycast et le survol doivent être traités avant l'appui, même sur un GPU CI lent.
     await waitForExpression('document.querySelector(".scene").classList.contains("terminal-hovered")')
-    await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...click })
-    await evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
-    await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...click })
+    if (id === 'lamp') {
+      // Contrôle négatif : la bibliothèque doit toujours refuser un appui long.
+      await evaluate('window.__discoveryInput = []; for (const type of ["pointerdown", "pointerup"]) document.querySelector("canvas").addEventListener(type, event => window.__discoveryInput.push({type: event.type, timeStamp: event.timeStamp}), true)')
+      await mouseClick(click, 400)
+      assert.equal(await evaluate('document.querySelector("#discover-lamp").getAttribute("aria-pressed")'), 'false', 'A 400ms long press must not toggle the lamp')
+    }
+    // Le clic reste court même avec 400 ms de latence artificielle entre commandes.
+    await mouseClick(click, 50, id === 'lamp' ? 400 : 0)
     const attribute = id === 'cable' ? 'aria-disabled' : 'aria-pressed'
     const expected = id === 'beacon' ? 'false' : 'true'
     await waitForExpression('document.querySelector("#discover-' + id + '").getAttribute("' + attribute + '") === "' + expected + '"')
+    if (id === 'lamp') {
+      const input = await evaluate('window.__discoveryInput')
+      writeFileSync(resolve(artifacts, 'discovery-input.json'), JSON.stringify(input, null, 2))
+      assert.equal(input.length, 4, 'Both real pointer gestures must reach the canvas')
+      assert.ok(Math.abs(input[1].timeStamp - input[0].timeStamp - 400) < 2, 'Long press duration must reach the browser unchanged')
+      assert.ok(Math.abs(input[3].timeStamp - input[2].timeStamp - 50) < 2, 'Short click duration must survive CDP transport latency')
+      console.log('PASS: long press rejected; 50ms click accepted despite 400ms transport delay')
+    }
     console.log('PASS: real 3D click on ' + id)
     await delay(id === 'cable' ? CABLE_MOTION.duration * 1000 + 400 : 3200)
     await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 300 })
