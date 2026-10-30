@@ -2,6 +2,12 @@
 
 ## Démarrage Chrome en CI
 
+Les clics 3D sur les découvertes attendent la disparition du survol précédent,
+puis le survol de la cible avant l'appui. Deux frames séparent l'appui du
+relâchement ; le test vérifie aussi que la cible n'est pas couverte par du HTML.
+L'état attendu reste obligatoire après un seul clic réel. La progression est
+journalisée et une capture `failure.png` accompagne le rapport en cas d'échec.
+
 Quality et Pages installent explicitement Chrome for Testing stable et transmettent
 son chemin via `CHROME_PATH`. Les tests locaux conservent leur navigateur habituel.
 Le démarrage DevTools dispose de 60 secondes, avec chaque requête HTTP limitée

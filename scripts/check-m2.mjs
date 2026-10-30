@@ -148,6 +148,7 @@ try {
   await cdp('Runtime.enable')
   await cdp('Page.enable')
   await cdp('Log.enable')
+  console.log('Browser ready: connected to Chrome DevTools')
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: '(' + installGpuProbe.toString() + ')()' })
   if (production) await cdp('Page.addScriptToEvaluateOnNewDocument', { source: '(' + installResourceProbe.toString() + ')()' })
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
@@ -161,6 +162,7 @@ try {
   const initialGpu = await checkGpu('desktop overview')
   assert.ok(initialGpu.allocations.some(a => a.width === 2048 && a.height === 2048), 'Desktop shadow target must really be 2048 square')
   await checkAccessibility('overview')
+  console.log('PASS: overview GPU and accessibility')
 
   // Clic réel par raycast sur l'écran du terminal, depuis la caméra de vue d'ensemble.
   const camera = new PerspectiveCamera(overviewView.fov, 1440 / 900, 0.1, 240)
@@ -319,17 +321,27 @@ try {
   assert.equal(await evaluate('document.body.style.overflow'), '')
   // Clics sur les géométries réelles : chute unique du câble, interrupteurs réutilisables et mouvements finis.
   for (const { id, position } of DISCOVERIES) {
+    console.log('Discovery: testing real 3D click on ' + id)
+    // Effacer le survol précédent et attendre sa propagation avant de viser un autre objet.
+    await evaluate('document.activeElement?.blur()')
+    await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 300 })
+    await waitForExpression('!document.querySelector(".scene").classList.contains("terminal-hovered")')
     const target = new Vector3(...position)
     if (id === 'cable') target.add(new Vector3(Math.sin(CABLE_MOTION.initialAngle) * 3.55, -Math.cos(CABLE_MOTION.initialAngle) * 3.55, 0))
     else if (id === 'lamp') target.add(new Vector3(-1.1, -0.03, 0))
     target.project(camera)
     const click = { x: (target.x + 1) * 720, y: (1 - target.y) * 450, button: 'left', clickCount: 1 }
+    assert.ok(await evaluate(`document.elementFromPoint(${click.x}, ${click.y})?.tagName === 'CANVAS'`), id + ': HTML must not cover the 3D click target')
     await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: click.x, y: click.y })
+    // Le raycast et le survol doivent être traités avant l'appui, même sur un GPU CI lent.
+    await waitForExpression('document.querySelector(".scene").classList.contains("terminal-hovered")')
     await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', ...click })
+    await evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
     await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', ...click })
     const attribute = id === 'cable' ? 'aria-disabled' : 'aria-pressed'
     const expected = id === 'beacon' ? 'false' : 'true'
     await waitForExpression('document.querySelector("#discover-' + id + '").getAttribute("' + attribute + '") === "' + expected + '"')
+    console.log('PASS: real 3D click on ' + id)
     await delay(id === 'cable' ? CABLE_MOTION.duration * 1000 + 400 : 3200)
     await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 5, y: 300 })
     await delay(100)
@@ -482,6 +494,7 @@ try {
   await screenshot('no-webgl.png')
   console.log('PASS: real GPU, idle rendering, finite cable drop, repeatable lamp/beacon switches, context loss, axe, six viewport sizes, terminal/map/mailbox interactions and fallback. Mode: ' + (production ? 'production ' + base : 'development'))
 } catch (error) {
+  if (socket?.readyState === WebSocket.OPEN) await screenshot('failure.png').catch(() => {})
   writeFileSync(resolve(artifacts, 'failure.json'), JSON.stringify({ message: String(error), chromePath, browserLog, browserExitCode: browser?.exitCode, errors, gpuWarnings, serverLog, page: socket?.readyState === WebSocket.OPEN ? await evaluate('({url:location.href,html:document.body.innerHTML})').catch(String) : null }, null, 2))
   throw error
 } finally {
