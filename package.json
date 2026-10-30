@@ -1,0 +1,45 @@
+{
+  "name": "node-07",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "audit:deps": "npm audit --audit-level=low",
+    "dev": "vite",
+    "typecheck": "vue-tsc --noEmit",
+    "test:m2": "node scripts/check-m2.mjs",
+    "test:layout": "node scripts/check-scene-layout.mjs",
+    "test:firefox": "node scripts/check-firefox.mjs",
+    "test:production": "node scripts/check-production.mjs",
+    "test:bundle": "node scripts/check-bundle.mjs",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "check": "npm run test:coverage && npm run build && npm run test:layout && npm run test:bundle",
+    "check:all": "npm run check && npm run test:m2 && npm run test:production"
+  },
+  "dependencies": {
+    "@tresjs/core": "5.9.3",
+    "gsap": "3.15.0",
+    "three": "0.186.1",
+    "vue": "3.5.44"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "@types/three": "0.186.0",
+    "@vitejs/plugin-vue": "6.0.10",
+    "@vitest/coverage-v8": "5.0.4",
+    "@vue/test-utils": "2.5.1",
+    "axe-core": "4.14.0",
+    "jsdom": "30.1.2",
+    "typescript": "5.9.3",
+    "vite": "8.3.4",
+    "vitest": "5.0.4",
+    "vue-tsc": "3.3.13"
+  },
+  "engines": {
+    "node": "^24.15.0 || >=26.0.0"
+  }
+}

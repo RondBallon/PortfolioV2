@@ -1,0 +1,49 @@
+# Dépendances, fichiers de compilation et caches locaux
+node_modules/
+dist/
+.vite/
+.cache/
+.npm/
+*.tsbuildinfo
+
+# Rapports de tests générés, profils de navigateur et fichiers temporaires
+coverage/
+.tmp/
+/tmp/
+test-results/
+playwright-report/
+*.lcov
+*.log
+npm-debug.log*
+
+# Fichiers d'environnement et authentification locale (ne jamais versionner de vrais identifiants)
+.env
+.env.*
+*.local
+.npmrc
+.ssh/
+.aws/
+/secrets/
+/credentials/
+credentials.json
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+
+# Fichiers propres aux éditeurs locaux ; conserver les réglages VS Code partagés du projet
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.suo
+*.user
+*.swp
+*.swo
+*~
+
+# Métadonnées du système d'exploitation
+.DS_Store
+Thumbs.db
+Desktop.ini

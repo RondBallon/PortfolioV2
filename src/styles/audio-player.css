@@ -1,0 +1,11 @@
+.audio-access { position: absolute; z-index: 2; transform: translate(-50%, -100%); min-height: 26px; padding: 6px 8px; border: 0; border-left: 1px solid #9999; background: #1118; font-size: 8px; letter-spacing: .14em; }
+.audio-access:hover { background: #333; }
+.audio-player { position: fixed; inset: auto auto 5vh 4vw; margin: 0; width: min(360px, 92vw); max-width: 92vw; max-height: 80dvh; overflow: auto; padding: 18px; border: 1px solid #888; background: #181818; color: #f1f1f1; font-family: Consolas, 'Courier New', monospace; }
+.audio-player::backdrop { background: #0004; }
+.audio-player__header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.audio-player h2 { margin: 0; font-size: 12px; font-weight: 400; letter-spacing: .08em; }
+.audio-player h2 span { color: #bbb; font-size: 10px; }
+.audio-player__close { min-width: 44px; min-height: 44px; border: 1px solid #777; background: none; font-size: 22px; }
+.audio-player p { font-size: 12px; line-height: 1.6; }
+.audio-player .audio-player__notice { color: #bbb; font-size: 11px; }
+.audio-player audio { display: block; width: 100%; margin-block: 16px; }

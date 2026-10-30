@@ -1,0 +1,5 @@
+/* Accès clavier aux découvertes facultatives, sans ajouter de libellés flottants à la scène. */
+.discovery-controls { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.discovery-controls:focus-within { z-index: 5; left: 24px; bottom: 24px; width: min(310px, calc(100% - 48px)); height: auto; clip-path: none; padding: 8px; border: 1px solid #777; background: #181818; }
+.discovery-controls button { display: block; width: 100%; min-height: 44px; padding: 8px; text-align: left; font-size: 11px; background: none; border: 0; }
+.discovery-controls button[aria-disabled="true"] { color: #aaa; }
