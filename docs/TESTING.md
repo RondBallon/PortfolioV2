@@ -50,6 +50,13 @@ corpulence ; les quatre vues sont revues dans les captures Chrome.
 
 ## Endurance desktop et dépendances
 
+Le rendu logiciel des runners dispose de 60 secondes par cycle d'échauffement
+et de 300 secondes par lot mesuré de 50 cycles. Les délais restent bornés et
+ne modifient ni les 300 cycles ni les budgets mémoire/DOM/WebGL. Quality réserve
+35 minutes au job navigateur, Pages 40 minutes au build vérifié. Le journal et
+`endurance.json` indiquent la phase atteinte ; une évaluation échouée inclut sa
+source dans le diagnostic.
+
 `npm run audit:deps` exécute `npm audit --audit-level=low` sur toutes les
 dépendances, y compris les outils de développement. Une vulnérabilité à partir
 du niveau low ou une erreur réseau fait échouer ce contrôle ; aucune correction

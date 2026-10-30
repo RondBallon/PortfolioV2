@@ -67,7 +67,12 @@ function cdp(method, params = {}, timeoutMs = 10000) {
   })
 }
 async function evaluate(expression, timeoutMs = 10000) {
-  const response = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeoutMs)
+  let response
+  try {
+    response = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeoutMs)
+  } catch (error) {
+    throw new Error(`Evaluation failed (${timeoutMs}ms): ${expression.slice(0, 180)}`, { cause: error })
+  }
   assert.ok(!response.exceptionDetails, JSON.stringify(response.exceptionDetails))
   return response.result.value
 }

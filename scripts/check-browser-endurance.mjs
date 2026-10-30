@@ -13,7 +13,7 @@ function assertStable(baseline, current) {
 }
 
 export async function checkBrowserEndurance({ cdp, evaluate, delay, artifacts, checkGpu }) {
-  const report = { cycles: 0, animatedCycles: 0, reducedMotionCycles: 0, samples: [], budgets: { heap: 'max(3 MiB, 10% of warmed baseline)', domNodes: 8, domListeners: 8, gpuGrowth: 0 } }
+  const report = { phase: 'initialisation', cycles: 0, animatedCycles: 0, reducedMotionCycles: 0, samples: [], budgets: { heap: 'max(3 MiB, 10% of warmed baseline)', domNodes: 8, domListeners: 8, gpuGrowth: 0 } }
   const save = () => writeFileSync(resolve(artifacts, 'endurance.json'), JSON.stringify(report, null, 2))
   const cycleSource = `async (index) => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
@@ -49,7 +49,8 @@ export async function checkBrowserEndurance({ cdp, evaluate, delay, artifacts, c
   }`
   // Réutiliser le même script compilé : des sources Runtime.evaluate différentes peuvent
   // retenir des métadonnées de compilation/débogage et imiter une petite fuite applicative.
-  const cycle = () => evaluate('window.__runEnduranceCycle()')
+  // Chaque cycle attend sept images réelles ; le rendu logiciel CI peut dépasser dix secondes.
+  const cycle = () => evaluate('window.__runEnduranceCycle()', 60000)
   async function sample(label) {
     await delay(250)
     await cdp('HeapProfiler.collectGarbage')
@@ -62,14 +63,20 @@ export async function checkBrowserEndurance({ cdp, evaluate, delay, artifacts, c
   try {
     await evaluate('window.__runEnduranceCycle = (() => { let index = 0; const run = ' + cycleSource + '; return () => run(index++); })(); true')
     await cdp('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false })
+    report.phase = 'échauffement animé'
+    console.log('Endurance: warming 12 animated cycles')
     // Exécuter les animations réelles et leurs interruptions avant les lots mesurés.
     for (let index = 0; index < 12; index++) await cycle(index)
     await delay(1800)
     await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
     await delay(100)
+    report.phase = 'échauffement réduit'
+    console.log('Endurance: warming 24 reduced-motion cycles')
     // Échauffer toutes les poses, textures, variantes de shaders et dialogues natifs avant la mesure.
     for (let index = 0; index < 24; index++) await cycle(index)
     const baseline = await sample('warmed baseline')
+    report.phase = 'contrôles négatifs'
+    console.log('Endurance: warmed baseline captured; checking deliberate leaks')
     // Vérifier la détection d'un objet natif non libéré, puis le supprimer avant les mesures réelles.
     await evaluate('window.__enduranceBuffer = document.querySelector("canvas").getContext("webgl2").createBuffer()')
     const negative = { ...baseline, gpu: await evaluate('window.__resources.snapshot()') }
@@ -84,12 +91,14 @@ export async function checkBrowserEndurance({ cdp, evaluate, delay, artifacts, c
     await evaluate('delete window.__enduranceHeapLeak')
     report.negativeControls = { webglBuffer: true, jsHeap: true }
     for (let batch = 0; batch < 6; batch++) {
+      report.phase = 'lot ' + (batch + 1)
+      console.log('Endurance: starting batch ' + (batch + 1) + '/6 (50 cycles)')
       const reduced = batch % 2 === 1
       await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] })
       await delay(100)
       // Une seule évaluation CDP par lot évite d'accumuler les métadonnées de script de l'inspecteur
       // à chaque cycle. Chaque action d'interface attend toujours de vraies images du navigateur.
-      await evaluate('(async () => { for (let index = 0; index < 50; index++) await window.__runEnduranceCycle(); })()', 60000)
+      await evaluate('(async () => { for (let index = 0; index < 50; index++) await window.__runEnduranceCycle(); })()', 300000)
       report.cycles += 50
       if (reduced) report.reducedMotionCycles += 50
       else report.animatedCycles += 50
@@ -104,10 +113,22 @@ export async function checkBrowserEndurance({ cdp, evaluate, delay, artifacts, c
     await delay(1000)
     assert.equal((await checkGpu('endurance idle after')).draws, before.draws, 'Endurance must return to idle rendering')
     report.passed = true
+    report.phase = 'terminé'
     console.log('PASS endurance: 300 desktop cycles, warmed JS heap/DOM budgets, stable live WebGL objects, negative control and idle rendering')
+  } catch (error) {
+    report.failure = String(error)
+    throw error
   } finally {
     save()
-    await evaluate('if (window.__enduranceBuffer) document.querySelector("canvas").getContext("webgl2").deleteBuffer(window.__enduranceBuffer); delete window.__enduranceBuffer; delete window.__runEnduranceCycle; delete window.__enduranceHeapLeak; true')
-    await cdp('Emulation.setEmulatedMedia', { features: [] })
+    try {
+      await evaluate('if (window.__enduranceBuffer) document.querySelector("canvas").getContext("webgl2").deleteBuffer(window.__enduranceBuffer); delete window.__enduranceBuffer; delete window.__runEnduranceCycle; delete window.__enduranceHeapLeak; true')
+    } catch (error) {
+      report.cleanupFailure = String(error)
+      save()
+      // Conserver l'échec initial ; une seconde erreur reste inscrite dans le rapport.
+      if (!report.failure) throw error
+    } finally {
+      await cdp('Emulation.setEmulatedMedia', { features: [] })
+    }
   }
 }
