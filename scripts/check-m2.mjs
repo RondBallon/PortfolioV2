@@ -8,6 +8,7 @@ import { CABLE_MOTION, DISCOVERIES } from '../src/data/sceneDiscoveries.ts'
 import { installGpuProbe, assertGpuHealthy } from './browser-gpu-probe.mjs'
 import { installResourceProbe } from './browser-resource-probe.mjs'
 import { checkBrowserEndurance } from './check-browser-endurance.mjs'
+import { isReadbackPerformanceWarning } from './gpu-diagnostics.ts'
 
 // Test d’intégration via le protocole de débogage natif de Chrome, sans dépendance de test supplémentaire.
 const chromePath = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
@@ -150,7 +151,10 @@ try {
     }
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails)
     if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') errors.push(message.params.args)
-    if (message.method === 'Log.entryAdded' && /WebGL|Framebuffer|texStorage|GL_INVALID/i.test(message.params.entry.text)) gpuWarnings.push(message.params.entry)
+    if (message.method === 'Log.entryAdded' && /WebGL|Framebuffer|texStorage|GL_INVALID/i.test(message.params.entry.text)) {
+      gpuWarnings.push(message.params.entry)
+      writeFileSync(resolve(artifacts, 'gpu-log.json'), JSON.stringify({ entries: gpuWarnings, readbackPerformanceWarnings: gpuWarnings.filter(isReadbackPerformanceWarning) }, null, 2))
+    }
   })
   await cdp('Runtime.enable')
   await cdp('Page.enable')
@@ -444,7 +448,8 @@ try {
   const idle = await checkGpu('before idle')
   await delay(1000)
   assert.equal((await checkGpu('after idle')).draws, idle.draws, 'Idle scene must stop GPU draws')
-  assert.deepEqual(gpuWarnings, [], 'GPU warnings: ' + JSON.stringify(gpuWarnings))
+  const unexpectedGpuWarnings = gpuWarnings.filter(entry => !isReadbackPerformanceWarning(entry))
+  assert.deepEqual(unexpectedGpuWarnings, [], 'Unexpected GPU diagnostics: ' + JSON.stringify(unexpectedGpuWarnings))
   // Une allocation isolée volontairement invalide vérifie que la sonde détecte l'ancienne catégorie d'erreur.
   await evaluate('(() => { const gl = document.createElement("canvas").getContext("webgl2"); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 0, 0) })()')
   const negative = await evaluate('window.__gpu.snapshot()')

@@ -1,5 +1,16 @@
 # Tests et maintenance
 
+## Diagnostic de lecture GPU sur le runner
+
+Les diagnostics CDP sont conservés dans `gpu-log.json`. Seul le message exact
+du pilote `GPU stall due to ReadPixels` de source `rendering`, niveau `warning`
+et catégorie `Performance` est classé comme avertissement de synchronisation.
+Il reste visible dans le rapport, y compris sa variante de fin de répétition.
+Toute autre entrée GPU collectée reste bloquante. Les erreurs natives WebGL,
+framebuffers incomplets et pertes de contexte inattendues restent contrôlés
+indépendamment par la sonde et ses contrôles négatifs. Les tests de classification
+refusent notamment les erreurs, les messages inconnus et les suffixes d'erreur.
+
 ## Démarrage Chrome en CI
 
 Les clics 3D sur les découvertes attendent la disparition du survol précédent,
