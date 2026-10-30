@@ -14,6 +14,8 @@ import { isReadbackPerformanceWarning } from './gpu-diagnostics.ts'
 const chromePath = process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe'
 assert.ok(existsSync(chromePath), 'Set CHROME_PATH to a Chromium browser executable.')
 const production = process.env.BROWSER_PRODUCTION === '1'
+// Le rendu logiciel CI peut immobiliser le renderer pendant un redimensionnement.
+const commandTimeoutMs = process.env.CI ? 60000 : 10000
 const base = process.env.TEST_BASE || '/'
 const siteUrl = 'http://127.0.0.1:5178' + base
 const artifacts = resolve(production ? '.tmp/production-check' : '.tmp/m2-check')
@@ -58,7 +60,7 @@ async function waitForJson(url) {
   throw new Error(`Timeout: ${url}; Chrome: ${chromePath}; output: ${browserLog}`)
 }
 
-function cdp(method, params = {}, timeoutMs = 10000) {
+function cdp(method, params = {}, timeoutMs = commandTimeoutMs) {
   return new Promise((resolveRequest, reject) => {
     const id = ++sequence
     const timeout = setTimeout(() => { pending.delete(id); reject(new Error(`Timeout: ${method}`)) }, timeoutMs)
@@ -66,7 +68,7 @@ function cdp(method, params = {}, timeoutMs = 10000) {
     socket.send(JSON.stringify({ id, method, params }))
   })
 }
-async function evaluate(expression, timeoutMs = 10000) {
+async function evaluate(expression, timeoutMs = commandTimeoutMs) {
   let response
   try {
     response = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, timeoutMs)
@@ -396,12 +398,14 @@ try {
   assert.equal(await evaluate('document.activeElement.id'), 'discover-cable')
   await evaluate('document.activeElement.blur()')
   await screenshot('discoveries-settled.png')
+  console.log('Viewport: validating wide overview at 2560x1080')
   await cdp('Emulation.setDeviceMetricsOverride', { width: 2560, height: 1080, deviceScaleFactor: 1, mobile: false })
   await delay(1500)
   await checkAudioBubble(2560, 1080)
   await screenshot('wide-overview.png')
   await checkGpu('wide overview and all interactions')
   if (production) await checkBrowserEndurance({ cdp, evaluate, delay, artifacts, checkGpu })
+  console.log('Viewport: validating mobile, reduced motion and fallback scenarios')
 
   // Mobile, mouvement réduit, fermeture/réouverture rapide et accès HTML sans 3D.
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true })

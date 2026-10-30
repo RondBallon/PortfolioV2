@@ -13,6 +13,11 @@ refusent notamment les erreurs, les messages inconnus et les suffixes d'erreur.
 
 ## Démarrage Chrome en CI
 
+En CI, les commandes CDP disposent de 60 secondes au lieu des 10 secondes locales :
+le redimensionnement de la cible WebGL peut bloquer le renderer logiciel au-delà
+du délai local. Cela ne modifie pas les assertions de rendu, les budgets mémoire
+ni les tests d'arrêt des dessins. Les grandes étapes de format sont journalisées.
+
 Les clics 3D sur les découvertes attendent la disparition du survol précédent,
 puis le survol de la cible avant l'appui. Les événements CDP sont horodatés pour
 représenter un clic de 50 ms indépendamment de la latence du runner : la bibliothèque
