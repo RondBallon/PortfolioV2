@@ -22,7 +22,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run audit:deps
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
       - run: npm run check:all
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v5

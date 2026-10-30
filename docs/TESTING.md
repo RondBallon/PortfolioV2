@@ -1,5 +1,16 @@
 # Tests et maintenance
 
+## Démarrage Chrome en CI
+
+Quality et Pages installent explicitement Chrome for Testing stable et transmettent
+son chemin via `CHROME_PATH`. Les tests locaux conservent leur navigateur habituel.
+Le démarrage DevTools dispose de 60 secondes, avec chaque requête HTTP limitée
+à une seconde. Un arrêt ou une erreur du processus interrompt immédiatement
+l'attente ; `failure.json` conserve le chemin, le code de sortie et les dernières
+sorties du navigateur (100 000 caractères maximum). Les contrôles GPU et leurs
+seuils restent inchangés. Un contrôle négatif local lance un exécutable qui refuse
+les options Chrome pour vérifier l'arrêt rapide, les diagnostics et le nettoyage.
+
 ## Affinage de la silhouette
 
 Les quatre poses vérifient leur gabarit et leurs pieds au sol, la libération

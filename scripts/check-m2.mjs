@@ -22,6 +22,8 @@ const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', ...(pro
 let serverLog = ''
 for (const stream of [server.stdout, server.stderr]) stream.on('data', chunk => { serverLog = (serverLog + chunk.toString()).slice(-100000) })
 let browser
+let browserLog = ''
+let browserError
 let socket
 let sequence = 0
 const pending = new Map()
@@ -43,11 +45,16 @@ async function checkAccessibility(label) {
 }
 
 async function waitForJson(url) {
-  for (let attempt = 0; attempt < 60; attempt++) {
-    try { const response = await fetch(url); if (response.ok) return await response.json() } catch {}
+  const deadline = Date.now() + 60000
+  while (Date.now() < deadline) {
+    if (browserError) throw browserError
+    if (browser.exitCode !== null || browser.signalCode !== null) {
+      throw new Error(`Chrome stopped before DevTools was ready (exit=${browser.exitCode}, signal=${browser.signalCode}): ${browserLog}`)
+    }
+    try { const response = await fetch(url, { signal: AbortSignal.timeout(1000) }); if (response.ok) return await response.json() } catch {}
     await delay(200)
   }
-  throw new Error(`Timeout: ${url}`)
+  throw new Error(`Timeout: ${url}; Chrome: ${chromePath}; output: ${browserLog}`)
 }
 
 function cdp(method, params = {}, timeoutMs = 10000) {
@@ -119,7 +126,10 @@ try {
     await delay(200)
   }
   assert.ok(ready, 'Vite did not start')
-  browser = spawn(chromePath, ['--headless=new', '--remote-debugging-port=9238', `--user-data-dir=${resolve(artifacts, 'browser-profile-' + Date.now())}`, '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore', windowsHide: true })
+  browser = spawn(chromePath, ['--headless=new', '--remote-debugging-port=9238', `--user-data-dir=${resolve(artifacts, 'browser-profile-' + Date.now())}`, '--no-first-run', '--no-default-browser-check', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'pipe', windowsHide: true })
+  // Conserver une sortie bornée pour diagnostiquer les échecs de démarrage en CI.
+  for (const stream of [browser.stdout, browser.stderr]) stream.on('data', chunk => { browserLog = (browserLog + chunk.toString()).slice(-100000) })
+  browser.on('error', error => { browserError = error })
   const targets = await waitForJson('http://127.0.0.1:9238/json')
   socket = new WebSocket(targets.find((target) => target.type === 'page').webSocketDebuggerUrl)
   await new Promise((done) => socket.addEventListener('open', done, { once: true }))
@@ -472,7 +482,7 @@ try {
   await screenshot('no-webgl.png')
   console.log('PASS: real GPU, idle rendering, finite cable drop, repeatable lamp/beacon switches, context loss, axe, six viewport sizes, terminal/map/mailbox interactions and fallback. Mode: ' + (production ? 'production ' + base : 'development'))
 } catch (error) {
-  writeFileSync(resolve(artifacts, 'failure.json'), JSON.stringify({ message: String(error), errors, gpuWarnings, serverLog, page: socket?.readyState === WebSocket.OPEN ? await evaluate('({url:location.href,html:document.body.innerHTML})').catch(String) : null }, null, 2))
+  writeFileSync(resolve(artifacts, 'failure.json'), JSON.stringify({ message: String(error), chromePath, browserLog, browserExitCode: browser?.exitCode, errors, gpuWarnings, serverLog, page: socket?.readyState === WebSocket.OPEN ? await evaluate('({url:location.href,html:document.body.innerHTML})').catch(String) : null }, null, 2))
   throw error
 } finally {
   if (socket?.readyState === WebSocket.OPEN) {
