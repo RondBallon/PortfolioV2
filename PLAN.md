@@ -1,5 +1,13 @@
 # Plan — Terminal Code
 
+## Séparation des workflows — autorisée le 3 novembre 2026
+
+- Quality conserve l'audit, les tests unitaires avec couverture, TypeScript, le build et les budgets sur push/PR.
+- Pages reste manuel et vérifie ces contrôles rapides avant le build sous le chemin réel du dépôt.
+- Browser validation devient le lancement manuel de `check:all`, avec Chrome, Firefox, GPU, accessibilité, endurance de 300 cycles et rapports. Aucun seuil ni scénario supprimé.
+- Les commandes npm existantes restent inchangées. Cette séparation ne relance pas la suite longue et ne publie pas le site.
+- Le dépôt `RondBallon/PortfolioV2` est configuré. Les mentions d'absence de dépôt ci-dessous décrivent les étapes historiques.
+
 ## Commentaires en français — effectué
 
 - Traduire les commentaires des sources, tests, scripts et configurations,

@@ -9,11 +9,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    runs-on: windows-2025
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       pages: read
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,13 +22,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run audit:deps
-      - uses: browser-actions/setup-chrome@v2
-        id: chrome
-        with:
-          chrome-version: stable
-      - run: npm run check:all
-        env:
-          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+      # Les tests navigateur et l'endurance ont leur propre workflow manuel.
+      - run: npm run check
       - name: Configure Pages
         id: pages
         uses: actions/configure-pages@v5

@@ -1,5 +1,15 @@
 # M4 — Livraison technique
 
+## État courant — 3 novembre 2026
+
+Le dépôt `RondBallon/PortfolioV2` est configuré. Quality conserve les contrôles
+rapides automatiques. La suite Chrome/Firefox et ses 300 cycles restent disponibles
+dans Browser validation, manuel uniquement. La longue exécution distante a été
+annulée le 30 octobre et ne vaut pas une validation complète du runner.
+Pages reste manuel : audit, tests unitaires avec couverture, TypeScript, build,
+implantation et budgets, puis publication sous le chemin du dépôt. Aucun site
+n'a encore été publié. Les suivis ci-dessous conservent l'historique des étapes.
+
 ## Suivi — préparation Git et câble
 
 `.gitignore` complété pour les dépendances, sorties/caches, rapports/profils,
@@ -100,23 +110,24 @@ captures `no-webgl.png` vérifient également le repli lisible à 320 px. Les
 parcours production sont dans `.tmp/production-check/`, Firefox dans
 `.tmp/firefox-check/`. Ces preuves sont locales et ignorées par Git.
 
-## Pipeline et GitHub Pages — pour plus tard
+## Pipeline et GitHub Pages
 
 Le workflow `quality.yml` exécute les contrôles à chaque push/PR : unitaires,
-typecheck et build sous Linux, puis Chrome dev et Chrome/Firefox production
-sous Windows 2025. Les captures et rapports PNG/JSON sont conservés en artifacts.
-Il ne publie rien. Sa première exécution distante reste à vérifier.
+couverture, typecheck, build, implantation et budgets sous Linux, ainsi qu'un
+audit npm dans un job séparé. Il ne publie rien. La suite longue est conservée
+dans `browser.yml`, déclenché uniquement manuellement ; ses rapports PNG/JSON
+incluent l'endurance et restent disponibles même si un contrôle échoue.
 
 Le workflow `pages.yml` est déclenché uniquement manuellement. Il exige
-`check:all` avant le build de publication et utilise `configure-pages` pour
+un audit et `check` avant le build de publication et utilise `configure-pages` pour
 déterminer le chemin réel du dépôt. Ce choix évite de figer `/RdBallon/` dans
 l'application. Permissions d'écriture Pages/OIDC limitées au job de publication.
 
-Quand le dépôt et la publication seront décidés :
+Pour publier le dépôt configuré :
 
-1. Ajouter ces sources dans le dépôt choisi, sans écraser un autre site.
+1. Envoyer les sources et vérifier le workflow **Quality**.
 2. Dans Settings → Pages, choisir la source **GitHub Actions**.
-3. Vérifier le workflow **Quality** et compléter les contenus réels.
+3. Compléter les contenus réels ou accepter les emplacements de démonstration visibles.
 4. Déclencher **Publish GitHub Pages** sur la branche approuvée.
 5. Vérifier l'URL produite, les trois panneaux et les assets depuis cette URL.
 
@@ -124,8 +135,13 @@ Simulation locale sans publier :
 
 ```sh
 npm ci
-npm run check:all
+npm run audit:deps
+npm run check
 ```
+
+Pour une validation navigateur complète explicite, utiliser `npm run check:all`
+localement ou déclencher **Browser validation**. Cette suite reste coûteuse sur
+le runner et son exécution distante complète reste à établir.
 
 `test:production` construit dans `.tmp/production-dist/` sous `/RdBallon/`
 et démarre ses propres previews. Il ne modifie pas `dist/`. Pour préparer
@@ -142,7 +158,7 @@ La procédure suit la [documentation officielle GitHub Pages](https://docs.githu
 
 ## Limites et travaux ouverts
 
-- Dépôt, CI distante et publication : différés ; pas de mise en ligne effectuée.
+- Dépôt configuré ; suite longue distante non validée intégralement et publication Pages encore à effectuer manuellement.
 - Vrais projets, présentation, email et disponibilité : à fournir avant diffusion.
 - Parcours téléphone approuvé par l'utilisateur ; Safari, lecteur d'écran,
   mémoire/FPS sur appareil physique restent distincts et non mesurés localement.

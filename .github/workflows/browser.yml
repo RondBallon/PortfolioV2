@@ -1,0 +1,43 @@
+name: Browser validation
+# La suite longue reste disponible sur demande, indépendamment des pushes et de Pages.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  browser:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run audit:deps
+      # Utiliser un navigateur dédié aux tests plutôt que le Chrome système du runner.
+      - uses: browser-actions/setup-chrome@v2
+        id: chrome
+        with:
+          chrome-version: stable
+      - run: npm run check:all
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-captures
+          path: |
+            .tmp/m2-check/*.png
+            .tmp/m2-check/*.json
+            .tmp/production-check/*.png
+            .tmp/production-check/*.json
+            .tmp/firefox-check/*.png
+            .tmp/firefox-check/*.json
+            .tmp/bundle.json
+          include-hidden-files: true
+          if-no-files-found: ignore

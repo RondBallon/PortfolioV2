@@ -62,9 +62,10 @@ Implémentation M4 : isolation de la scène et repli sur erreur/perte de context
 qualité mobile plafonnée, focus corrigé pour les onglets projets, liens validés,
 tests GPU permanents Chrome/Firefox, axe et budgets de bundle, build de production
 sous un chemin Pages et workflow de publication manuel. Voir `DELIVERY.md`.
-La publication est expressément différée : pas encore de dépôt configuré.
-M4 ne vaut donc pas une mise en ligne réalisée ; CI distante, contenu professionnel
-et validation sur téléphone physique restent ouverts.
+Le dépôt `RondBallon/PortfolioV2` est configuré. Quality vérifie les contrôles
+rapides ; la suite navigateur complète et l'endurance ont leur workflow manuel
+Browser validation. Pages reste manuel ; aucune mise en ligne n'a encore été
+effectuée. Le contenu professionnel et les mesures sur appareil physique restent ouverts.
 
 ## Backlog optionnel après MVP
 

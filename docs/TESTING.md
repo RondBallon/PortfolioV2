@@ -1,5 +1,18 @@
 # Tests et maintenance
 
+## Répartition validée le 3 novembre 2026
+
+- **Quality** : audit des dépendances et `npm run check` sur push/PR, lancement manuel et contrôle hebdomadaire. Tests unitaires, couverture, TypeScript, build, implantation et budgets de taille restent bloquants.
+- **Publish GitHub Pages** : lancement manuel, audit et `check`, puis build sous le chemin réel du dépôt et publication. Aucun navigateur ni cycle d'endurance ne bloque cette publication.
+- **Browser validation** : lancement manuel uniquement, audit et `check:all`, incluant Chrome développement, Chrome/Firefox production, GPU natif, accessibilité et 300 cycles d'endurance. Captures et rapports sont conservés même en cas d'échec.
+
+Les commandes npm, les scénarios, les budgets et les seuils de couverture sont
+conservés. Une modification des interactions ou du rendu nécessite toujours les
+vérifications navigateur appropriées. La suite longue distante a été interrompue
+le 30 octobre ; sa validation complète sur le runner reste à établir. La séparation
+des workflows ne résout pas à elle seule sa lenteur. Ne pas la lancer implicitement
+pour un changement de documentation ou lors d'une publication Pages.
+
 ## Diagnostic de lecture GPU sur le runner
 
 Les diagnostics CDP sont conservés dans `gpu-log.json`. Seul le message exact
@@ -29,7 +42,7 @@ n'est pas couverte par du HTML.
 L'état attendu reste obligatoire après un seul clic réel. La progression est
 journalisée et une capture `failure.png` accompagne le rapport en cas d'échec.
 
-Quality et Pages installent explicitement Chrome for Testing stable et transmettent
+Browser validation installe explicitement Chrome for Testing stable et transmet
 son chemin via `CHROME_PATH`. Les tests locaux conservent leur navigateur habituel.
 Le démarrage DevTools dispose de 60 secondes, avec chaque requête HTTP limitée
 à une seconde. Un arrêt ou une erreur du processus interrompt immédiatement
@@ -55,10 +68,19 @@ corpulence ; les quatre vues sont revues dans les captures Chrome.
 
 ## Endurance desktop et dépendances
 
+Deux exceptions de versions limitées à `js-beautify` sont déclarées dans les
+`overrides` npm : `glob` 14.0.2 et `editorconfig` → `minimatch` 11.0.1. Elles
+corrigent [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4)
+et [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) dans les outils de test,
+sans rétrograder `@vue/test-utils`. Ces versions majeures dépassent les plages
+déclarées par les parents ; vérifier l'installation depuis le lockfile, le
+formatage HTML Vue et la résolution EditorConfig après une évolution. Retirer
+les exceptions lorsque les dépendances parentes acceptent les versions corrigées.
+
 Le rendu logiciel des runners dispose de 60 secondes par cycle d'échauffement
 et de 300 secondes par lot mesuré de 50 cycles. Les délais restent bornés et
-ne modifient ni les 300 cycles ni les budgets mémoire/DOM/WebGL. Quality réserve
-35 minutes au job navigateur, Pages 40 minutes au build vérifié. Le journal et
+ne modifient ni les 300 cycles ni les budgets mémoire/DOM/WebGL. Browser validation
+réserve 35 minutes à la suite complète, Pages 15 minutes au build vérifié. Le journal et
 `endurance.json` indiquent la phase atteinte ; une évaluation échouée inclut sa
 source dans le diagnostic.
 
@@ -67,7 +89,7 @@ dépendances, y compris les outils de développement. Une vulnérabilité à par
 du niveau low ou une erreur réseau fait échouer ce contrôle ; aucune correction
 automatique n'est lancée. Quality possède un job dédié sur push/PR, lancement
 manuel et chaque lundi à 05:15 UTC. La publication Pages vérifie aussi l'audit.
-Ces contrôles distants ne deviennent actifs qu'après le futur push du dépôt.
+Ces contrôles distants sont configurés dans `RondBallon/PortfolioV2`.
 
 `test:production` ajoute une phase d'endurance à Chrome : 12 cycles avec les
 animations habituelles (et leurs interruptions), 24 cycles d'échauffement puis
@@ -264,10 +286,18 @@ dernière exécution ; les rapports générés restent la source pour les future
 ## CI
 
 `.github/workflows/quality.yml` se déclenche sur push, pull request ou manuellement.
-Le premier job installe depuis le lockfile et lance `check` sous Linux. Le second
-effectue `test:m2` puis `test:production` sous Windows Server 2025 avec Chrome,
-Firefox et Node 24. Les rapports
-et captures sont conservés comme artifacts. Aucun déploiement n'est effectué.
+Il se déclenche aussi chaque lundi à 05:15 UTC. Deux jobs Linux indépendants
+vérifient l'audit de sécurité et `check`, avec Node 24 et installation depuis le
+lockfile. Le rapport de couverture est conservé comme artifact.
+
+`.github/workflows/browser.yml` est manuel uniquement. Il installe Chrome for
+Testing sur Windows Server 2025 et exécute l'audit puis `check:all` avec Node 24.
+Les captures et rapports JSON sont conservés comme artifacts, y compris en cas
+d'échec. Aucun de ces deux workflows ne publie le site.
+
+`.github/workflows/pages.yml` reste manuel. Son build Linux exige l'audit et
+`check`, puis construit avec la base fournie par `configure-pages`. Seul son job
+de déploiement possède les permissions d'écriture Pages/OIDC.
 Le workflow doit être exécuté dans le dépôt GitHub pour confirmer son résultat
 distant ; sa présence locale ne vaut pas une exécution CI réussie.
 

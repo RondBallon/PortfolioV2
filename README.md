@@ -36,3 +36,5 @@ npm run audit:deps     # Audit de toutes les dépendances
 - Audio facultatif : `src/data/audio.ts`
 
 Le déploiement GitHub Pages est disponible via le workflow manuel **Publish GitHub Pages**.
+
+**Quality** exécute l'audit et les contrôles rapides à chaque push. Les parcours Chrome/Firefox et les 300 cycles d'endurance restent disponibles sur demande dans **Browser validation**.
