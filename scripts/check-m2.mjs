@@ -118,6 +118,28 @@ async function screenshot(name) {
   const result = await cdp('Page.captureScreenshot', { format: 'png' })
   writeFileSync(resolve(artifacts, name), Buffer.from(result.data, 'base64'))
 }
+async function checkTerminalLayout(label) {
+  const layout = await evaluate(`(() => {
+    const output = document.querySelector('.terminal-output');
+    const screen = document.querySelector('.terminal-screen').getBoundingClientRect();
+    const input = document.querySelector('#terminal-command').getBoundingClientRect();
+    const row = document.querySelector('.terminal-input-row').getBoundingClientRect();
+    const shortcuts = document.querySelector('.terminal-shortcuts').getBoundingClientRect();
+    const panel = document.querySelector('.content-panel').getBoundingClientRect();
+    return { outputRatio: output.clientHeight / screen.height, font: parseFloat(getComputedStyle(output).fontSize),
+      inputWidth: input.width, rowHeight: row.height, shortcutsHeight: shortcuts.height,
+      panelLeft: panel.left, panelRight: panel.right, width: innerWidth,
+      legacyChrome: !!document.querySelector('.terminal-banner, .terminal-status, .terminal-input-hint'),
+      tabs: !!document.querySelector('.terminal-tabs') };
+  })()`)
+  assert.ok(layout.outputRatio >= 0.55, label + ': the output must retain most of the screen')
+  assert.ok(layout.font >= 15, label + ': terminal text must remain readable')
+  assert.ok(layout.inputWidth >= 120, label + ': leave enough room to type')
+  assert.ok(layout.rowHeight <= 76 && layout.shortcutsHeight <= 64, label + ': compact input and one shortcut row')
+  assert.ok(layout.panelLeft >= -1 && layout.panelRight <= layout.width + 1, label + ': panel stays in the viewport')
+  assert.equal(layout.legacyChrome, false, label + ': no redundant banners or status bars')
+  assert.equal(layout.tabs, false, label + ': no empty tab strip')
+}
 async function checkAudioBubble(width, height) {
   const camera = new PerspectiveCamera(overviewView.fov, width / height, 0.1, 400)
   camera.position.set(...overviewView.position)
@@ -213,6 +235,7 @@ try {
   await delay(1600)
   assert.equal(await evaluate('document.querySelector("dialog").open'), true, 'Mesh click should open PROJECTS')
   await screenshot('projects.png')
+  await checkTerminalLayout('desktop terminal')
   await checkAccessibility('projects')
   assert.ok(await evaluate('!document.querySelector(".scene").classList.contains("terminal-hovered")'), 'Hover must clear while PROJECTS is open')
   await evaluate('document.querySelectorAll(".terminal-shortcuts button")[2].click()')
@@ -429,6 +452,7 @@ try {
   await delay(100)
   assert.equal(await evaluate('document.querySelector("dialog").open'), true)
   await screenshot('mobile-projects.png')
+  await checkTerminalLayout('mobile terminal')
   await checkAccessibility('mobile projects')
   assert.ok(await evaluate('document.querySelector(".terminal-output").scrollWidth <= document.querySelector(".terminal-output").clientWidth'), 'Terminal output should not overflow horizontally on mobile')
   await evaluate('document.querySelector(".terminal-output").scrollTop = document.querySelector(".terminal-output").scrollHeight')
@@ -444,6 +468,7 @@ try {
     await delay(300)
     for (const section of ['projects', 'skills', 'contact']) {
       await evaluate('document.querySelector("#nav-' + section + '").click()')
+      if (section === 'projects') await checkTerminalLayout('terminal ' + width + 'x' + height)
       assert.ok(await evaluate('document.querySelector("dialog").scrollWidth <= innerWidth && document.documentElement.scrollWidth <= innerWidth'), section + ' fits ' + width)
       assert.ok(await evaluate('document.querySelector(".panel-close").getBoundingClientRect().bottom <= innerHeight'), 'Close control fits')
       await checkAccessibility(width + ' ' + section)

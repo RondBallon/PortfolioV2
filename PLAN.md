@@ -1,5 +1,20 @@
 # Plan — Terminal Code
 
+## Lisibilité du terminal — autorisée le 3 novembre 2026
+
+- Priorité à l'historique : texte de 15 px, grande zone défilante, sans bannière
+  d'ouverture ni barre de statut répétant les raccourcis clavier.
+- Saisie sur une ligne avec exemple et bouton Exécuter. Instructions clavier
+  accessibles aux lecteurs d'écran sans barre supplémentaire.
+- Aide, Projets, Session, Effacer et Fermer sur une ligne compacte près de la
+  saisie. SKILLS/UPLINK retirés des boutons ; commandes et accès de scène conservés.
+- Onglets visibles après ouverture d'un projet ; retour du focus à la saisie
+  à la fermeture du dernier onglet. Historique défilable au clavier.
+- Après retour visuel : panneau réduit à 640 px / 44vw sur desktop pour dégager
+  le personnage ; plein écran mobile conservé.
+- Aucun changement de scène 3D ni des workflows GitHub. Contrôles : `check`
+  et Chrome `test:m2`, sans lancer la suite complète ni l'endurance.
+
 ## Séparation des workflows — autorisée le 3 novembre 2026
 
 - Quality conserve l'audit, les tests unitaires avec couverture, TypeScript, le build et les budgets sur push/PR.

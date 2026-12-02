@@ -1,5 +1,15 @@
 # Tests et maintenance
 
+## Lisibilité du terminal
+
+Les tests couvrent l'absence de barres redondantes, l'aide clavier accessible,
+l'historique focalisable, les cinq raccourcis, l'état vide après `clear`, le
+masquage des raccourcis dans les projets et le focus après fermeture du dernier
+onglet. Chrome mesure la place des sorties (au moins 55 %), la police (au moins
+15 px), la largeur de saisie, les hauteurs des commandes et le maintien du
+panneau dans l'écran, sur desktop et petits formats. Les contrôles axe et les
+parcours de saisie/onglets restent actifs dans `test:m2`.
+
 ## Répartition validée le 3 novembre 2026
 
 - **Quality** : audit des dépendances et `npm run check` sur push/PR, lancement manuel et contrôle hebdomadaire. Tests unitaires, couverture, TypeScript, build, implantation et budgets de taille restent bloquants.

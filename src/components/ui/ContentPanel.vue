@@ -16,6 +16,7 @@ const { dialog, containFocus } = useModalDialog(() => props.open)
       <h2 id="projects-title">{{ terminal.name }} <span>// TTY_{{ terminal.number }}</span></h2>
       <button class="panel-close" autofocus type="button" @click="emit('close')">Fermer <span aria-hidden="true">×</span></button>
     </div>
+    <p id="projects-description" class="sr-only">Mode démonstration. Explorez le contenu par clic ou avec des commandes locales. Échap ferme le terminal.</p>
     <TerminalScreen v-if="open" :key="section" :section="section" @close="emit('close')" />
   </dialog>
 </template>

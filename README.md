@@ -6,6 +6,11 @@ Trois lieux donnent accès aux projets, aux compétences et au contact. Une inte
 
 Les projets présentés sont actuellement des emplacements de démonstration.
 
+Le terminal privilégie une grande zone de lecture, une saisie compacte et cinq
+raccourcis discrets. Les onglets apparaissent lorsqu'un projet est ouvert.
+Le panneau desktop laisse voir le personnage ; les indications répétées et
+la grande bannière sont supprimées.
+
 ## Technologies
 
 Vue 3 · TypeScript · Vite · TresJS / Three.js · GSAP
